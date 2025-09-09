@@ -1,41 +1,35 @@
-# Stage 1: Python Environment with UV and Python Packages
-FROM python:3.10-slim AS python-env
+# Start from the Rocker image with R and tidyverse
+FROM rocker/tidyverse:4.3.1
 
-# Install pip (it should already be present, but we ensure the latest version)
-RUN pip install --upgrade pip
+# Install R dependencies and Python dependencies together
+RUN apt-get update && apt-get install -y \
+    python3.10 \
+    python3-pip \
+    openssh-client \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && install2.r BH languageserver httpgd
 
-# Install UV using pip (no need for Rust installation)
-RUN pip install uv
-
-# Copy requirements.txt to the container
-COPY requirements.txt /tmp/requirements.txt
-
-# Install dependencies using uv
-RUN uv pip install --system -r /tmp/requirements.txt
-
-# Stage 2: R and Python Dependencies
-FROM rocker/tidyverse:4.3.1 AS r-env
-
-# Install R dependencies
-RUN install2.r BH languageserver httpgd
-
-# Install Python runtime dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpython3.10-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy uv and Python packages from python-env
-COPY --from=python-env /usr/local/bin/* /usr/local/bin/
-
-# Install additional dependencies
-RUN apt-get update && apt-get install -y openssh-client
+# Upgrade pip and install UV in a single step
+RUN pip3 install --upgrade pip uv
 
 # ---- Add Git Identity Script ---- #
-# Copy the script into the container
+# Conditionally copy the Git and SSH configuration scripts if required
+ARG INCLUDE_GIT_SCRIPT=true
 COPY scripts/set-git-config.sh /root/scripts/set-git-config.sh
-
-# Make the script executable
 RUN chmod +x /root/scripts/set-git-config.sh
+
+COPY scripts/set-ssh-config.sh /root/scripts/set-ssh-config.sh
+RUN chmod +x /root/scripts/set-ssh-config.sh
+
+COPY scripts/set-gh-config.sh /root/scripts/set-gh-config.sh
+RUN chmod +x /root/scripts/set-gh-config.sh
+
+COPY scripts/setup.sh /root/scripts/setup.sh
+RUN chmod +x /root/scripts/setup.sh
+
+COPY scripts/loader.sh /root/scripts/loader.sh
+RUN chmod +x /root/scripts/loader.sh
 
 # ---- Optional Working Directory ---- #
 WORKDIR /app

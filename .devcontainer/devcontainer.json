@@ -3,9 +3,14 @@
   "image": "timabg/venpyr",
   "mounts": [
     "source=/home/tim/.env,target=/root/.env,type=bind",
-    "source=/home/tim/dev/venpyr,target=/workspaces,type=bind",
+    // "source=/home/tim/dev/venpyr,target=/workspaces,type=bind",
     "source=/home/tim/.ssh,target=/root/.ssh,type=bind"
   ],
+  "features": {
+      "ghcr.io/devcontainers/features/docker-in-docker": {},
+      "ghcr.io/devcontainers-extra/features/pre-commit:2": {},
+      "ghcr.io/devcontainers/features/github-cli:1": {}
+    },
   "customizations": {
     "vscode": {
       "extensions": [
@@ -27,4 +32,5 @@
     }
   },
   "postCreateCommand": "/bin/bash /root/scripts/set-git-config.sh"
+  // "postCreateCommand": "/bin/bash /root/scripts/setup.sh"
 }
